@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useEnTurno, useTarifas, useCerrarTurno, useRepartosAutorizados, useRevertirCierre } from '../api/hooks';
 import { hoyLocal } from '../utils/fecha';
+import ListaBuscable from '../components/ListaBuscable';
 
 function pad(n) {
   return String(n).padStart(2, '0');
@@ -61,9 +62,11 @@ export default function CierreTurno() {
       {usuario?.sucursales?.length > 1 && (
         <div className="field" style={{ maxWidth: 320, marginBottom: 14 }}>
           <label>CAD (sucursal)</label>
-          <select value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
-            {usuario.sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-          </select>
+          <ListaBuscable
+            value={sucursalId}
+            onChange={(v) => setSucursalId(v)}
+            opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+          />
         </div>
       )}
       <div className="field" style={{ maxWidth: 360, marginBottom: 14 }}>

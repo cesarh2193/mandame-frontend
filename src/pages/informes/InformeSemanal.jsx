@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../api/client';
-import { semanaActualISO } from '../../utils/fecha';
+import { semanaActualISO, listaSemanasISO } from '../../utils/fecha';
+import ListaBuscable from '../../components/ListaBuscable';
 
 // Formatea un número de dinero con 2 decimales, o "—" si viene vacío.
 function q(valor) {
   return valor === null || valor === undefined ? '—' : `Q${Number(valor).toFixed(2)}`;
 }
+
+// La semana actual y las 52 anteriores (un año), para elegir de una lista.
+const SEMANAS = listaSemanasISO(53);
 
 export default function InformeSemanal() {
   const { usuario } = useAuth();
@@ -20,7 +24,7 @@ export default function InformeSemanal() {
   const [paginacion, setPaginacion] = useState(null);
   const [pagina, setPagina] = useState(1);
 
-  // <input type="week"> entrega "2026-W38": lo partimos en año + semana.
+  // La semana elegida viene como "2026-W38": la partimos en año + semana.
   function parametrosSemana() {
     const [anio, semana] = semanaISO.split('-W');
     return { anio: Number(anio), semana: Number(semana) };
@@ -95,17 +99,22 @@ export default function InformeSemanal() {
         <div className="form-grid-3">
           <div className="field">
             <label>Semana</label>
-            <input type="week" value={semanaISO} onChange={(e) => { setSemanaISO(e.target.value); setFilas(null); setPaginacion(null); }} />
+            <ListaBuscable
+              value={semanaISO}
+              onChange={(v) => { setSemanaISO(v); setFilas(null); setPaginacion(null); }}
+              opciones={SEMANAS}
+              placeholder="Escriba el número de semana o el mes..."
+            />
           </div>
 
           <div className="field">
             <label>CAD (sucursal)</label>
-            <select value={sucursalId} onChange={(e) => { setSucursalId(e.target.value); setFilas(null); setPaginacion(null); }}>
-              <option value="">Todos los CAD a los que tengo acceso</option>
-              {usuario?.sucursales?.map((s) => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
-              ))}
-            </select>
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => { setSucursalId(v); setFilas(null); setPaginacion(null); }}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              opcionVacia="Todos los CAD a los que tengo acceso"
+            />
           </div>
         </div>
 

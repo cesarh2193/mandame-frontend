@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import { useResumenHoy, useCuadreCads, useRepartosHoy, useDocumentosCad } from '../api/hooks';
+import ListaBuscable from '../components/ListaBuscable';
 
 const MAX_CADS_EN_GRAFICA = 10;
 const MAX_MOTORISTAS_EN_GRAFICA = 20;
@@ -73,10 +74,12 @@ export default function Hoy() {
       {usuario?.sucursales?.length > 1 && (
         <div className="field" style={{ maxWidth: 320, marginBottom: 14 }}>
           <label>CAD (sucursal)</label>
-          <select value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
-            <option value="">Todas las CADs</option>
-            {usuario.sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-          </select>
+          <ListaBuscable
+            value={sucursalId}
+            onChange={(v) => setSucursalId(v)}
+            opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+            opcionVacia="Todas las CADs"
+          />
         </div>
       )}
 

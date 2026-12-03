@@ -34,3 +34,37 @@ export function semanaActualISO() {
   const semana = 1 + Math.round(diff / (7 * 24 * 60 * 60 * 1000));
   return `${objetivo.getFullYear()}-W${String(semana).padStart(2, '0')}`;
 }
+
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+// Semana ISO (lunes a domingo) de una fecha: { valor: "2026-W48", numero, anio, lunes, domingo }.
+function semanaISODe(fecha) {
+  const objetivo = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  const diaSemana = (objetivo.getDay() + 6) % 7; // 0 = lunes
+  const lunes = new Date(objetivo); lunes.setDate(objetivo.getDate() - diaSemana);
+  const domingo = new Date(lunes); domingo.setDate(lunes.getDate() + 6);
+  const jueves = new Date(lunes); jueves.setDate(lunes.getDate() + 3);
+  const primerJueves = new Date(jueves.getFullYear(), 0, 4);
+  const numero = 1 + Math.round((jueves - primerJueves) / (7 * 24 * 60 * 60 * 1000));
+  const anio = jueves.getFullYear();
+  return { valor: `${anio}-W${String(numero).padStart(2, '0')}`, numero, anio, lunes, domingo };
+}
+
+/**
+ * Lista de semanas para elegir, de la actual hacia atrás:
+ * [{ valor: "2026-W48", texto: "Semana 48 · 23 al 29 nov 2026 (actual)" }, ...]
+ */
+export function listaSemanasISO(cantidad = 53) {
+  const hoy = new Date();
+  const semanas = [];
+  for (let i = 0; i < cantidad; i++) {
+    const f = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i * 7);
+    const s = semanaISODe(f);
+    const rango = s.lunes.getMonth() === s.domingo.getMonth()
+      ? `${s.lunes.getDate()} al ${s.domingo.getDate()} ${MESES_CORTOS[s.domingo.getMonth()]}`
+      : `${s.lunes.getDate()} ${MESES_CORTOS[s.lunes.getMonth()]} al ${s.domingo.getDate()} ${MESES_CORTOS[s.domingo.getMonth()]}`;
+    const etiqueta = i === 0 ? ' (actual)' : i === 1 ? ' (pasada)' : '';
+    semanas.push({ valor: s.valor, texto: `Semana ${s.numero} · ${rango} ${s.domingo.getFullYear()}${etiqueta}` });
+  }
+  return semanas;
+}

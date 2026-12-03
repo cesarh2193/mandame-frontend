@@ -24,7 +24,8 @@ const SECCIONES = [
     { to: '/informes/asistencia-general', label: 'Asistencia general', rolesExcluidos: ['Motorista'] },
     { to: '/informes/ficha-personal', label: 'Ficha de personal', rolesExcluidos: ['Motorista'] },
     { to: '/informes/semanal', label: 'Informe semanal', roles: ['Admin'] },
-    { to: '/informes/documentos-motoristas', label: 'Documentos motoristas', rolesExcluidos: ['Motorista'] }
+    { to: '/informes/documentos-motoristas', label: 'Documentos motoristas', rolesExcluidos: ['Motorista'] },
+    { to: '/informes/personal-baja', label: 'Personal de baja', rolesExcluidos: ['Motorista'] }
   ]},
   { titulo: 'Administración', items: [
     { to: '/catalogos/empresas', label: 'Empresas y sucursales', roles: ['Admin', 'Gerente'] },

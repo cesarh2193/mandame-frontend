@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal';
 import FotoPersonal from '../../components/FotoPersonal';
 import {
-  usePersonal, usePersonalMutation, usePersonalBitacora, useSubirFotoPersonal, useSubirDocumentoPersonal,
+  usePersonal, usePersonalMutation, usePersonalBitacora, useReactivarPersonal, useSubirFotoPersonal, useSubirDocumentoPersonal,
   useEmpresas, useSucursales
 } from '../../api/hooks';
 import { api } from '../../api/client';
 import { formatearFechaDisplay } from '../../utils/fecha';
 import { useToast } from '../../context/ToastContext';
-import { IconoOjo, IconoLapiz, IconoBasura } from '../../components/Iconos';
+import { IconoOjo, IconoLapiz, IconoBasura, IconoReactivar } from '../../components/Iconos';
 
 const PUESTOS = ['Motorista', 'Supervisor', 'Gerente', 'Digitador', 'Administrador'];
 // Únicos motivos de baja permitidos (los mismos que valida el backend).
@@ -103,6 +103,8 @@ export default function Personal() {
   const [mostrarBajas, setMostrarBajas] = useState(false);
   const { data: personal } = usePersonal(mostrarBajas ? 'I' : undefined);
   const mut = usePersonalMutation();
+  const reactivar = useReactivarPersonal();
+  const [reactivando, setReactivando] = useState(null); // persona a reactivar (confirmación)
   const subirFoto = useSubirFotoPersonal();
   const subirDocumento = useSubirDocumentoPersonal();
   const { data: empresas } = useEmpresas('A');
@@ -248,6 +250,7 @@ export default function Personal() {
       estado: p.estado || 'A',
       estadoOriginal: p.estado || 'A',
       motivoBaja: p.motivoBaja || '',
+      fechaBaja: p.fechaBaja || null,
       telefono: p.telefono || '',
       correo: p.correo || '',
       contactoEmergenciaNombre: p.contactoEmergenciaNombre || '',
@@ -274,6 +277,18 @@ export default function Personal() {
   function onDarBaja(p) {
     setMotivoBaja('');
     setBajando(p);
+  }
+
+  function confirmarReactivar() {
+    const p = reactivando;
+    reactivar.mutate(p.id, {
+      onSuccess: () => {
+        setReactivando(null);
+        if (editando?.id === p.id) cerrarEdicion();
+        mostrarToast(`${p.nombres} fue reactivado.`);
+      },
+      onError: (err) => mostrarToast(err?.response?.data?.error || 'No se pudo reactivar.', 'error')
+    });
   }
 
   function confirmarBaja() {
@@ -335,15 +350,27 @@ export default function Personal() {
                     >
                       <IconoLapiz />
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost icon-btn"
-                      title="Dar de baja"
-                      disabled={p.estado === 'I' || mut.darDeBaja.isPending}
-                      onClick={() => onDarBaja(p)}
-                    >
-                      <IconoBasura />
-                    </button>
+                    {p.estado === 'I' ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost icon-btn"
+                        title="Reactivar"
+                        disabled={reactivar.isPending}
+                        onClick={() => setReactivando(p)}
+                      >
+                        <IconoReactivar />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-ghost icon-btn"
+                        title="Dar de baja"
+                        disabled={mut.darDeBaja.isPending}
+                        onClick={() => onDarBaja(p)}
+                      >
+                        <IconoBasura />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="mobile-personal-name">
@@ -416,15 +443,27 @@ export default function Personal() {
                       >
                         <IconoLapiz />
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost icon-btn"
-                        title="Dar de baja"
-                        disabled={p.estado === 'I' || mut.darDeBaja.isPending}
-                        onClick={() => onDarBaja(p)}
-                      >
-                        <IconoBasura />
-                      </button>
+                      {p.estado === 'I' ? (
+                        <button
+                          type="button"
+                          className="btn btn-ghost icon-btn"
+                          title="Reactivar"
+                          disabled={reactivar.isPending}
+                          onClick={() => setReactivando(p)}
+                        >
+                          <IconoReactivar />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-ghost icon-btn"
+                          title="Dar de baja"
+                          disabled={mut.darDeBaja.isPending}
+                          onClick={() => onDarBaja(p)}
+                        >
+                          <IconoBasura />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -732,25 +771,6 @@ export default function Personal() {
                 <label>Apellidos</label>
                 <input value={editando.apellidos} onChange={(e) => setEditando({ ...editando, apellidos: e.target.value.toUpperCase() })} />
               </div>
-              <div className="field">
-                <label>Estado</label>
-                <select value={editando.estado} onChange={(e) => setEditando({ ...editando, estado: e.target.value })}>
-                  <option value="A">Activo</option>
-                  {editando.estadoOriginal === 'I' && <option value="I">Dado de baja</option>}
-                </select>
-                {editando.estadoOriginal === 'A' && (
-                  <small style={{ color: 'var(--text-3)' }}>Para dar de baja use el botón de la lista, que pide el motivo.</small>
-                )}
-              </div>
-              {editando.estadoOriginal === 'I' && editando.estado === 'I' && (
-                <div className="field">
-                  <label>Motivo de baja</label>
-                  <select value={editando.motivoBaja} onChange={(e) => setEditando({ ...editando, motivoBaja: e.target.value })}>
-                    {!editando.motivoBaja && <option value="">Sin registrar</option>}
-                    {MOTIVOS_BAJA.map((m, i) => <option key={m.valor} value={m.valor}>{i + 1}. {m.texto}</option>)}
-                  </select>
-                </div>
-              )}
             </div>
             <div className="form-grid-3">
               <CampoDpi valor={editando.dpi} onChange={(v) => setEditando({ ...editando, dpi: v })} />
@@ -871,6 +891,14 @@ export default function Personal() {
                 onClick={() => setPadresAbierta(true)}
               />
             </div>
+
+            <Seccion titulo="Estado laboral" />
+            <EstadoLaboral
+              persona={editando}
+              onCambiarMotivo={(motivo) => setEditando({ ...editando, motivoBaja: motivo })}
+              onDarBaja={() => { const p = editando; cerrarEdicion(); onDarBaja(p); }}
+              onReactivar={() => setReactivando(editando)}
+            />
 
             <Seccion titulo="Documentos" />
             <AcordeonDocumentos
@@ -1061,6 +1089,23 @@ export default function Personal() {
           </>
         )}
       </Modal>
+
+      <Modal
+        titulo="Reactivar personal"
+        abierto={!!reactivando}
+        onCerrar={() => setReactivando(null)}
+        onGuardar={confirmarReactivar}
+        guardando={reactivar.isPending}
+        textoGuardar="Reactivar"
+        ancho={440}
+      >
+        {reactivando && (
+          <p style={{ fontSize: 13.5, margin: 0 }}>
+            <strong>{reactivando.nombres}</strong> ({reactivando.codigo}) volverá a estar activo y podrá ser asignado de nuevo.
+            La baja anterior queda guardada en la bitácora.
+          </p>
+        )}
+      </Modal>
     </div>
   );
 }
@@ -1082,6 +1127,43 @@ function CampoDpi({ valor, onChange }) {
           El DPI debe tener 13 dígitos.
         </span>
       )}
+    </div>
+  );
+}
+
+function EstadoLaboral({ persona, onCambiarMotivo, onDarBaja, onReactivar }) {
+  const deBaja = persona.estadoOriginal === 'I';
+  return (
+    <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 14, marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className={`status-pill ${deBaja ? 'warn' : 'ok'}`}>{deBaja ? 'Dado de baja' : 'Activo'}</span>
+          {deBaja && <span style={{ fontSize: 13, color: 'var(--text-2)' }}>desde {fechaHoraBaja(persona.fechaBaja)}</span>}
+        </div>
+        {deBaja ? (
+          <button type="button" className="btn btn-primary" onClick={onReactivar} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <IconoReactivar /> Reactivar
+          </button>
+        ) : (
+          <button type="button" className="btn btn-ghost" onClick={onDarBaja} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <IconoBasura /> Dar de baja
+          </button>
+        )}
+      </div>
+      {deBaja && (
+        <div className="form-grid-3">
+          <div className="field">
+            <label>Motivo de baja</label>
+            <select value={persona.motivoBaja} onChange={(e) => onCambiarMotivo(e.target.value)}>
+              {!persona.motivoBaja && <option value="">Sin registrar</option>}
+              {MOTIVOS_BAJA.map((m, i) => <option key={m.valor} value={m.valor}>{i + 1}. {m.texto}</option>)}
+            </select>
+            <small style={{ color: 'var(--text-3)' }}>El cambio se guarda con "Guardar cambios".</small>
+          </div>
+        </div>
+      )}
+      <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-2)', margin: '6px 0 6px' }}>Historial de bajas y reactivaciones</div>
+      <BitacoraBajas personaId={persona.id} />
     </div>
   );
 }

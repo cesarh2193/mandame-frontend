@@ -5,6 +5,7 @@ import Modal from '../components/Modal';
 import { IconoLapiz, IconoBasura } from '../components/Iconos';
 import { usePlanificacion, useGuardarPlanificacion, useEditarPlanificacion, useAnularPlanificacion } from '../api/hooks';
 import { hoyLocal } from '../utils/fecha';
+import ListaBuscable from '../components/ListaBuscable';
 
 export default function Planificacion() {
   const { usuario } = useAuth();
@@ -76,11 +77,11 @@ export default function Planificacion() {
           </div>
           <div className="field">
             <label>Sucursal</label>
-            <select value={sucursalId} onChange={(e) => setSucursalId(e.target.value)} required>
-              {usuario?.sucursales?.map((s) => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
-              ))}
-            </select>
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => setSucursalId(v)}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+            />
           </div>
           <div className="field">
             <label>Total de motoristas a planificar</label>

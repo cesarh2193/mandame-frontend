@@ -312,6 +312,14 @@ export const usePersonal = (estado) => useQuery({
   queryFn: () => api.get('/personal', { params: { estado } }).then((r) => r.data)
 });
 export const usePersonalMutation = () => useCatalogoMutation('personal');
+// Vuelve a Activo a alguien dado de baja (queda en la bitácora).
+export const useReactivarPersonal = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => api.post(`/personal/${id}/reactivar`).then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['personal'] })
+  });
+};
 // Bajas y reactivaciones de una persona (bitácora).
 export const usePersonalBitacora = (personaId) => useQuery({
   queryKey: ['personal', personaId, 'bitacora'],

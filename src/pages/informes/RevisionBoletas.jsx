@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../api/client';
 import { hoyLocal, formatearFechaDisplay } from '../../utils/fecha';
-import { mostrarPickerSiSePuede } from '../../utils/dom';
+import ListaBuscable from '../../components/ListaBuscable';
 
 export default function RevisionBoletas() {
   const { usuario } = useAuth();
@@ -75,19 +75,12 @@ export default function RevisionBoletas() {
 
           <div className="field">
             <label>CAD (sucursal)</label>
-            <input
-              type="text"
-              list="lista-cads-revision-boletas"
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => handleCadChange({ target: { value: usuario?.sucursales?.find((s) => String(s.id) === v)?.nombre || '' } })}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
               placeholder="Escribe o selecciona un CAD"
-              value={cadTexto}
-              onChange={handleCadChange}
-              onFocus={(e) => mostrarPickerSiSePuede(e.target)}
-              onClick={(e) => mostrarPickerSiSePuede(e.target)}
-              autoComplete="off"
             />
-            <datalist id="lista-cads-revision-boletas">
-              {usuario?.sucursales?.map((s) => <option key={s.id} value={s.nombre} />)}
-            </datalist>
           </div>
 
           <div className="field" style={{ display: 'flex', alignItems: 'end' }}>

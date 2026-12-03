@@ -24,6 +24,7 @@ import AsistenciaGeneral from './pages/informes/AsistenciaGeneral';
 import FichaPersonalInforme from './pages/informes/FichaPersonalInforme';
 import InformeSemanal from './pages/informes/InformeSemanal';
 import DocumentosMotoristas from './pages/informes/DocumentosMotoristas';
+import PersonalBaja from './pages/informes/PersonalBaja';
 import Empresas from './pages/catalogos/Empresas';
 import Tarifas from './pages/catalogos/Tarifas';
 import Personal from './pages/catalogos/Personal';
@@ -172,6 +173,14 @@ export default function App() {
               element={
                 <ProtectedRoute roles={['Admin']}>
                   <InformeSemanal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/informes/personal-baja"
+              element={
+                <ProtectedRoute rolesExcluidos={['Motorista']}>
+                  <PersonalBaja />
                 </ProtectedRoute>
               }
             />

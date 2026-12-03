@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../api/client';
 import { hoyLocal, formatearFechaDisplay } from '../../utils/fecha';
+import ListaBuscable from '../../components/ListaBuscable';
 
 export default function AsistenciaGeneral() {
   const { usuario } = useAuth();
@@ -121,12 +122,12 @@ export default function AsistenciaGeneral() {
 
           <div className="field">
             <label>CAD (sucursal)</label>
-            <select value={sucursalId} onChange={(e) => { setSucursalId(e.target.value); setFilas(null); }}>
-              <option value="">Todos los CAD a los que tengo acceso</option>
-              {usuario?.sucursales?.map((s) => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
-              ))}
-            </select>
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => { setSucursalId(v); setFilas(null); }}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              opcionVacia="Todos los CAD a los que tengo acceso"
+            />
           </div>
         </div>
 

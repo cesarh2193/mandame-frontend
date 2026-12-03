@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../api/client';
+import ListaBuscable from '../../components/ListaBuscable';
 
 function colorPorcentaje(porcentaje) {
   if (porcentaje === 100) return 'var(--teal-dark)';
@@ -89,12 +90,12 @@ export default function DocumentosMotoristas() {
         <div className="form-grid-3">
           <div className="field">
             <label>CAD (sucursal)</label>
-            <select value={sucursalId} onChange={(e) => { setSucursalId(e.target.value); setFilas(null); }}>
-              <option value="">Todos los CAD a los que tengo acceso</option>
-              {usuario?.sucursales?.map((s) => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
-              ))}
-            </select>
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => { setSucursalId(v); setFilas(null); }}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              opcionVacia="Todos los CAD a los que tengo acceso"
+            />
           </div>
         </div>
 

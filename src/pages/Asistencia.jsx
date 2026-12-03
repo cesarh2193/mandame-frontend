@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePendientesIngreso, useMarcarIngreso } from '../api/hooks';
+import ListaBuscable from '../components/ListaBuscable';
 
 export default function Asistencia() {
   const { usuario } = useAuth();
@@ -24,9 +25,11 @@ export default function Asistencia() {
         {usuario?.sucursales?.length > 1 && (
           <div className="field" style={{ maxWidth: 320, marginBottom: 14 }}>
             <label>CAD (sucursal)</label>
-            <select value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
-              {usuario.sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-            </select>
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => setSucursalId(v)}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+            />
           </div>
         )}
         <div className="field" style={{ marginBottom: 14 }}>

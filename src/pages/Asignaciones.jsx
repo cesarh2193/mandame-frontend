@@ -7,6 +7,7 @@ import {
   useDarDescanso
 } from '../api/hooks';
 import { hoyLocal } from '../utils/fecha';
+import ListaBuscable from '../components/ListaBuscable';
 
 export default function Asignaciones() {
   const { usuario } = useAuth();
@@ -127,9 +128,11 @@ export default function Asignaciones() {
         <div className="form-grid-3">
           <div className="field">
             <label>CAD (sucursal)</label>
-            <select value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
-              {usuario?.sucursales?.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-            </select>
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => setSucursalId(v)}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+            />
           </div>
           <div className="field">
             <label>Fecha</label>

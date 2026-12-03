@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../api/client';
 import { hoyLocal, formatearFechaDisplay } from '../../utils/fecha';
+import ListaBuscable from '../../components/ListaBuscable';
 
 export default function AsistenciaInforme() {
   const { usuario } = useAuth();
@@ -115,26 +116,23 @@ export default function AsistenciaInforme() {
         <div className="form-grid-consulta">
           <div className="field">
             <label>CAD (sucursal)</label>
-            <select value={sucursalId} onChange={(e) => { setSucursalId(e.target.value); setMotoristaId(''); setFilas(null); }}>
-              <option value="">Selecciona un CAD</option>
-              {usuario?.sucursales?.map((s) => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
-              ))}
-            </select>
+            <ListaBuscable
+              value={sucursalId}
+              onChange={(v) => { setSucursalId(v); setMotoristaId(''); setFilas(null); }}
+              opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              opcionVacia="Selecciona un CAD"
+            />
           </div>
 
           <div className="field">
             <label>Motorista</label>
-            <select
+            <ListaBuscable
               value={motoristaId}
-              onChange={(e) => { setMotoristaId(e.target.value); setFilas(null); }}
+              onChange={(v) => { setMotoristaId(v); setFilas(null); }}
+              opciones={motoristas.map((m) => ({ valor: m.motoristaId, texto: m.nombre }))}
+              opcionVacia="Selecciona un motorista"
               disabled={!sucursalId}
-            >
-              <option value="">Selecciona un motorista</option>
-              {motoristas.map((m) => (
-                <option key={m.motoristaId} value={m.motoristaId}>{m.nombre}</option>
-              ))}
-            </select>
+            />
           </div>
 
           <div className="field">
