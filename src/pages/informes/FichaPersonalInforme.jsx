@@ -97,6 +97,7 @@ export default function FichaPersonalInforme() {
               value={sucursalId}
               onChange={(v) => { setSucursalId(v); setMotoristaId(''); }}
               opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              titulo="Seleccione un CAD"
               opcionVacia="Selecciona un CAD"
             />
           </div>
@@ -107,6 +108,7 @@ export default function FichaPersonalInforme() {
               value={motoristaId}
               onChange={(v) => setMotoristaId(v)}
               opciones={motoristas.map((m) => ({ valor: m.motoristaId, texto: m.nombre }))}
+              titulo="Seleccione un motorista"
               opcionVacia="Selecciona un motorista"
               disabled={!sucursalId}
             />

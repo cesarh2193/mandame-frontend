@@ -29,6 +29,7 @@ export default function Asistencia() {
               value={sucursalId}
               onChange={(v) => setSucursalId(v)}
               opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              titulo="Seleccione un CAD"
             />
           </div>
         )}

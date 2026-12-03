@@ -103,6 +103,7 @@ export default function InformeSemanal() {
               value={semanaISO}
               onChange={(v) => { setSemanaISO(v); setFilas(null); setPaginacion(null); }}
               opciones={SEMANAS}
+              titulo="Seleccione la semana"
               placeholder="Escriba el número de semana o el mes..."
             />
           </div>
@@ -113,6 +114,7 @@ export default function InformeSemanal() {
               value={sucursalId}
               onChange={(v) => { setSucursalId(v); setFilas(null); setPaginacion(null); }}
               opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              titulo="Seleccione un CAD"
               opcionVacia="Todos los CAD a los que tengo acceso"
             />
           </div>

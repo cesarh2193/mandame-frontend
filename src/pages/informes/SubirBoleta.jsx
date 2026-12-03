@@ -190,6 +190,7 @@ export default function SubirBoleta() {
               value={sucursalId}
               onChange={(v) => handleCadChange({ target: { value: usuario?.sucursales?.find((s) => String(s.id) === v)?.nombre || '' } })}
               opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              titulo="Seleccione un CAD"
               placeholder="Escribe o selecciona un CAD"
             />
           </div>

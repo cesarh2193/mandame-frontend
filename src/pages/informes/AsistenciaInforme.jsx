@@ -120,6 +120,7 @@ export default function AsistenciaInforme() {
               value={sucursalId}
               onChange={(v) => { setSucursalId(v); setMotoristaId(''); setFilas(null); }}
               opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              titulo="Seleccione un CAD"
               opcionVacia="Selecciona un CAD"
             />
           </div>
@@ -130,6 +131,7 @@ export default function AsistenciaInforme() {
               value={motoristaId}
               onChange={(v) => { setMotoristaId(v); setFilas(null); }}
               opciones={motoristas.map((m) => ({ valor: m.motoristaId, texto: m.nombre }))}
+              titulo="Seleccione un motorista"
               opcionVacia="Selecciona un motorista"
               disabled={!sucursalId}
             />

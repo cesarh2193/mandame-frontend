@@ -126,6 +126,7 @@ export default function AsistenciaGeneral() {
               value={sucursalId}
               onChange={(v) => { setSucursalId(v); setFilas(null); }}
               opciones={(usuario?.sucursales ?? []).map((s) => ({ valor: s.id, texto: s.nombre }))}
+              titulo="Seleccione un CAD"
               opcionVacia="Todos los CAD a los que tengo acceso"
             />
           </div>
