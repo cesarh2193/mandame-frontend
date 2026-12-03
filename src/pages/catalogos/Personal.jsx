@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal';
 import FotoPersonal from '../../components/FotoPersonal';
 import {
-  usePersonal, usePersonalMutation, useSubirFotoPersonal, useSubirDocumentoPersonal,
+  usePersonal, usePersonalMutation, usePersonalBitacora, useSubirFotoPersonal, useSubirDocumentoPersonal,
   useEmpresas, useSucursales
 } from '../../api/hooks';
 import { api } from '../../api/client';
@@ -11,6 +11,19 @@ import { useToast } from '../../context/ToastContext';
 import { IconoOjo, IconoLapiz, IconoBasura } from '../../components/Iconos';
 
 const PUESTOS = ['Motorista', 'Supervisor', 'Gerente', 'Digitador', 'Administrador'];
+// Únicos motivos de baja permitidos (los mismos que valida el backend).
+const MOTIVOS_BAJA = [
+  { valor: 'RENUNCIA', texto: 'Renuncia' },
+  { valor: 'DESPIDO', texto: 'Despido' },
+  { valor: 'ABANDONO', texto: 'Abandono de trabajo' }
+];
+const textoMotivoBaja = (valor) => MOTIVOS_BAJA.find((m) => m.valor === valor)?.texto || 'Sin registrar';
+// "2026-12-02 14:30:00" (hora de Guatemala, como la guarda la base) -> "02/12/2026 14:30".
+// Se arma a mano: Safari no entiende ese formato con new Date().
+function fechaHoraBaja(f) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(f || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : '—';
+}
 const ESTADOS_CIVILES = ['Soltero/a', 'Casado/a', 'Unido/a', 'Divorciado/a', 'Viudo/a'];
 const RELACIONES_EMERGENCIA = ['Madre', 'Padre', 'Esposa', 'Esposo', 'Hijo/a', 'Hermano/a', 'Tío/a', 'Primo/a', 'Otro'];
 const BANCOS_GUATEMALA = [
@@ -101,6 +114,8 @@ export default function Personal() {
   const [editando, setEditando] = useState(null);
   const { data: sucursalesEditar } = useSucursales(editando?.empresaId, 'A');
   const [viendo, setViendo] = useState(null);
+  const [bajando, setBajando] = useState(null); // persona a la que se le está dando de baja
+  const [motivoBaja, setMotivoBaja] = useState('');
 
   const [emergenciaAbierta, setEmergenciaAbierta] = useState(false);
   const [padresAbierta, setPadresAbierta] = useState(false);
@@ -231,6 +246,8 @@ export default function Personal() {
       licencia: p.licencia || '',
       motoristaHabilitado: p.estadoMotorista !== 'I',
       estado: p.estado || 'A',
+      estadoOriginal: p.estado || 'A',
+      motivoBaja: p.motivoBaja || '',
       telefono: p.telefono || '',
       correo: p.correo || '',
       contactoEmergenciaNombre: p.contactoEmergenciaNombre || '',
@@ -255,10 +272,21 @@ export default function Personal() {
   }
 
   function onDarBaja(p) {
-    const confirmado = window.confirm(`¿Dar de baja a ${p.nombres}? No podrá ser asignado ni marcar asistencia después de esto.`);
-    if (!confirmado) return;
-    mut.darDeBaja.mutate(p.id, {
-      onSuccess: () => mostrarToast(`${p.nombres} fue dado de baja.`),
+    setMotivoBaja('');
+    setBajando(p);
+  }
+
+  function confirmarBaja() {
+    if (!motivoBaja) {
+      mostrarToast('Seleccione el motivo de la baja.', 'error');
+      return;
+    }
+    const p = bajando;
+    mut.darDeBaja.mutate({ id: p.id, motivo: motivoBaja }, {
+      onSuccess: () => {
+        setBajando(null);
+        mostrarToast(`${p.nombres} fue dado de baja (${textoMotivoBaja(motivoBaja)}).`);
+      },
       onError: (err) => mostrarToast(err?.response?.data?.error || 'No se pudo dar de baja.', 'error')
     });
   }
@@ -331,6 +359,14 @@ export default function Personal() {
                     {p.estado === 'I' ? 'Dado de baja' : 'Activo'}
                   </span>
                 </div>
+                {p.estado === 'I' && (
+                  <div className="mobile-personal-meta">
+                    <span className="mobile-personal-label">Baja</span>
+                    <span className="mobile-personal-value">
+                      {p.fechaBaja ? fechaHoraBaja(p.fechaBaja) : 'Fecha sin registrar'} · {textoMotivoBaja(p.motivoBaja)}
+                    </span>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -343,6 +379,8 @@ export default function Personal() {
                 <th className="col-ocultar-movil">Puesto</th>
                 <th>Sucursal</th>
                 <th>Estado</th>
+                {mostrarBajas && <th>Fecha de baja</th>}
+                {mostrarBajas && <th className="col-ocultar-movil">Motivo</th>}
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -358,6 +396,8 @@ export default function Personal() {
                       {p.estado === 'I' ? 'Dado de baja' : 'Activo'}
                     </span>
                   </td>
+                  {mostrarBajas && <td style={{ whiteSpace: 'nowrap' }}>{p.fechaBaja ? fechaHoraBaja(p.fechaBaja) : 'Sin registrar'}</td>}
+                  {mostrarBajas && <td className="col-ocultar-movil">{p.estado === 'I' ? textoMotivoBaja(p.motivoBaja) : ''}</td>}
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
@@ -541,6 +581,46 @@ export default function Personal() {
         )}
       </Modal>
 
+      <Modal
+        titulo="Dar de baja"
+        abierto={!!bajando}
+        onCerrar={() => setBajando(null)}
+        onGuardar={confirmarBaja}
+        guardando={mut.darDeBaja.isPending}
+        guardarDeshabilitado={!motivoBaja}
+        textoGuardar="Dar de baja"
+        ancho={460}
+      >
+        {bajando && (
+          <>
+            <p style={{ fontSize: 13.5, margin: '0 0 12px' }}>
+              <strong>{bajando.nombres}</strong> ({bajando.codigo}) no podrá ser asignado ni marcar asistencia después de esto.
+            </p>
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-2)', marginBottom: 8 }}>Motivo de la baja</div>
+              <div role="radiogroup" aria-label="Motivo de la baja" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {MOTIVOS_BAJA.map((m, i) => (
+                  <label key={m.valor} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14, fontWeight: 500, padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 8, background: motivoBaja === m.valor ? 'var(--chip-bg)' : 'transparent' }}>
+                    <input
+                      style={{ width: 'auto', margin: 0 }}
+                      type="radio"
+                      name="motivo-baja"
+                      value={m.valor}
+                      checked={motivoBaja === m.valor}
+                      onChange={() => setMotivoBaja(m.valor)}
+                    />
+                    {i + 1}. {m.texto}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--text-3)', margin: 0 }}>
+              Se guardará la fecha y hora de hoy y quién hizo la baja, y quedará en la bitácora.
+            </p>
+          </>
+        )}
+      </Modal>
+
       <Modal titulo="Información del personal" abierto={!!viendo} onCerrar={() => setViendo(null)} ancho={820} soloLectura>
         {viendo && (
           <>
@@ -559,6 +639,12 @@ export default function Personal() {
               <Campo label="Sucursal (CAD)" valor={viendo.sucursalNombre} />
               <Campo label="Estado" valor={viendo.estado === 'I' ? 'Dado de baja' : 'Activo'} />
             </div>
+            {viendo.estado === 'I' && (
+              <div className="form-grid-3">
+                <Campo label="Fecha de baja" valor={viendo.fechaBaja ? fechaHoraBaja(viendo.fechaBaja) : 'Sin registrar'} />
+                <Campo label="Motivo de baja" valor={textoMotivoBaja(viendo.motivoBaja)} />
+              </div>
+            )}
             <div className="form-grid-3">
               <Campo label="Teléfono" valor={viendo.telefono} />
               <Campo label="Correo electrónico" valor={viendo.correo} />
@@ -611,6 +697,9 @@ export default function Personal() {
               docArchivos={{}}
               soloLectura
             />
+
+            <Seccion titulo="Bitácora de bajas y reactivaciones" />
+            <BitacoraBajas personaId={viendo.id} />
           </>
         )}
       </Modal>
@@ -647,9 +736,21 @@ export default function Personal() {
                 <label>Estado</label>
                 <select value={editando.estado} onChange={(e) => setEditando({ ...editando, estado: e.target.value })}>
                   <option value="A">Activo</option>
-                  <option value="I">Dado de baja</option>
+                  {editando.estadoOriginal === 'I' && <option value="I">Dado de baja</option>}
                 </select>
+                {editando.estadoOriginal === 'A' && (
+                  <small style={{ color: 'var(--text-3)' }}>Para dar de baja use el botón de la lista, que pide el motivo.</small>
+                )}
               </div>
+              {editando.estadoOriginal === 'I' && editando.estado === 'I' && (
+                <div className="field">
+                  <label>Motivo de baja</label>
+                  <select value={editando.motivoBaja} onChange={(e) => setEditando({ ...editando, motivoBaja: e.target.value })}>
+                    {!editando.motivoBaja && <option value="">Sin registrar</option>}
+                    {MOTIVOS_BAJA.map((m, i) => <option key={m.valor} value={m.valor}>{i + 1}. {m.texto}</option>)}
+                  </select>
+                </div>
+              )}
             </div>
             <div className="form-grid-3">
               <CampoDpi valor={editando.dpi} onChange={(v) => setEditando({ ...editando, dpi: v })} />
@@ -982,6 +1083,30 @@ function CampoDpi({ valor, onChange }) {
         </span>
       )}
     </div>
+  );
+}
+
+function BitacoraBajas({ personaId }) {
+  const { data, isLoading, isError } = usePersonalBitacora(personaId);
+  if (isLoading) return <p style={{ fontSize: 13, color: 'var(--text-3)' }}>Cargando...</p>;
+  if (isError) return <p style={{ fontSize: 13, color: 'var(--coral-dark)' }}>No se pudo cargar la bitácora.</p>;
+  if (!data?.length) return <p style={{ fontSize: 13, color: 'var(--text-3)' }}>Sin bajas ni reactivaciones registradas.</p>;
+  return (
+    <table>
+      <thead>
+        <tr><th>Fecha</th><th>Acción</th><th>Motivo</th><th>Usuario</th></tr>
+      </thead>
+      <tbody>
+        {data.map((r, i) => (
+          <tr key={i}>
+            <td style={{ whiteSpace: 'nowrap' }}>{fechaHoraBaja(r.fecha)}</td>
+            <td>{r.accion}</td>
+            <td>{r.motivo || '—'}{r.nota && <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{r.nota}</div>}</td>
+            <td>{r.usuario}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

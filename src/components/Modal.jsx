@@ -1,4 +1,4 @@
-export default function Modal({ titulo, abierto, onCerrar, onGuardar, guardando, children, ancho = 440, soloLectura = false }) {
+export default function Modal({ titulo, abierto, onCerrar, onGuardar, guardando, children, ancho = 440, soloLectura = false, textoGuardar = 'Guardar cambios', guardarDeshabilitado = false }) {
   if (!abierto) return null;
   return (
     <div
@@ -17,8 +17,8 @@ export default function Modal({ titulo, abierto, onCerrar, onGuardar, guardando,
           ) : (
             <>
               <button type="button" className="btn btn-ghost" onClick={onCerrar}>Cancelar</button>
-              <button type="button" className="btn btn-primary" onClick={onGuardar} disabled={guardando}>
-                {guardando ? 'Guardando...' : 'Guardar cambios'}
+              <button type="button" className="btn btn-primary" onClick={onGuardar} disabled={guardando || guardarDeshabilitado}>
+                {guardando ? 'Guardando...' : textoGuardar}
               </button>
             </>
           )}

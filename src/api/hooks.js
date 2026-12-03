@@ -283,7 +283,11 @@ function useCatalogoMutation(recurso) {
       onSuccess: () => qc.invalidateQueries({ queryKey: [recurso] })
     }),
     darDeBaja: useMutation({
-      mutationFn: (id) => api.post(`/${recurso}/${id}/dar-de-baja`).then((r) => r.data),
+      // Acepta el id solo o { id, motivo } (personal pide el motivo de la baja).
+      mutationFn: (arg) => {
+        const { id, ...datos } = typeof arg === 'object' ? arg : { id: arg };
+        return api.post(`/${recurso}/${id}/dar-de-baja`, datos).then((r) => r.data);
+      },
       onSuccess: () => qc.invalidateQueries({ queryKey: [recurso] })
     })
   };
@@ -308,6 +312,12 @@ export const usePersonal = (estado) => useQuery({
   queryFn: () => api.get('/personal', { params: { estado } }).then((r) => r.data)
 });
 export const usePersonalMutation = () => useCatalogoMutation('personal');
+// Bajas y reactivaciones de una persona (bitácora).
+export const usePersonalBitacora = (personaId) => useQuery({
+  queryKey: ['personal', personaId, 'bitacora'],
+  queryFn: () => api.get(`/personal/${personaId}/bitacora`).then((r) => r.data),
+  enabled: !!personaId
+});
 
 export function useSubirFotoPersonal() {
   const qc = useQueryClient();

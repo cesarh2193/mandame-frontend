@@ -84,7 +84,10 @@ export function AuthProvider({ children }) {
   const value = {
     usuario,
     isAuthenticated: !!getToken() && !!usuario,
-    authLoading: hayTokenSinUsuario && usuarioActualQuery.isLoading,
+    // Mientras haya token pero todavía no se cargó el usuario (y /auth/me no
+    // falló), se considera "cargando": si no, entre que llega la respuesta y
+    // el efecto que guarda el usuario, la ruta protegida mandaba a /login.
+    authLoading: hayTokenSinUsuario && !usuarioActualError,
     login,
     logout,
     cerrarPorInactividad,
