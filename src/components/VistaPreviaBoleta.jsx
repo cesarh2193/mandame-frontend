@@ -108,6 +108,11 @@ export default function VistaPreviaBoleta({ archivo, nombre, fecha, subiendo, er
           )}
         </div>
       )}
+      {!procesando && analisis?.recorte && usarRecorte && (
+        <p style={{ fontSize: 12, color: 'var(--text-3)', margin: '-4px 0 12px' }}>
+          Revise que se lea toda la boleta. Si se cortó algo, toque <strong>Ver foto completa</strong>.
+        </p>
+      )}
 
       <div className="field" style={{ textAlign: 'left', marginBottom: 6 }}>
         <label>Comentario (opcional)</label>
