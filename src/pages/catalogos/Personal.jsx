@@ -44,12 +44,15 @@ const TIPOS_DOCUMENTO = [
   { tipo: 'TARJETA_CIRCULACION', etiqueta: 'Tarjeta de circulación', categoria: 'Administrativo' },
   { tipo: 'POLITICAS_CUMPLIMIENTO', etiqueta: 'Políticas de cumplimiento', categoria: 'Administrativo' },
   { tipo: 'ENTREVISTA', etiqueta: 'Entrevista', categoria: 'Administrativo' },
+  { tipo: 'FINIQUITO', etiqueta: 'Finiquito', categoria: 'Administrativo', opcional: true },
   { tipo: 'TARJETA_SALUD', etiqueta: 'Tarjeta de salud', categoria: 'Salud' },
   { tipo: 'TARJETA_PULMONES', etiqueta: 'Tarjeta de pulmones', categoria: 'Salud' },
   { tipo: 'MANIPULACION_ALIMENTOS', etiqueta: 'Tarjeta de manipulación de alimentos (frente)', categoria: 'Salud' },
   { tipo: 'MANIPULACION_ALIMENTOS_REVERSO', etiqueta: 'Tarjeta de manipulación de alimentos (reverso)', categoria: 'Salud' }
 ];
 const CATEGORIAS_DOCUMENTO = ['Identificación', 'Administrativo', 'Salud'];
+// Los "opcional" (finiquito) no cuentan como faltantes en el expediente.
+const DOCUMENTOS_REQUERIDOS = TIPOS_DOCUMENTO.filter((d) => !d.opcional);
 const POR_PAGINA = 20;
 const FORM_VACIO = {
   nombres: '', apellidos: '', dpi: '', puesto: 'Motorista', empresaId: '', sucursalId: '',
@@ -88,8 +91,8 @@ function calcularCompletitud(p) {
     const valor = p[campo];
     return typeof valor === 'boolean' ? valor : !!(valor && String(valor).trim());
   }).length;
-  const documentosLlenos = p.documentosSubidos?.length ?? 0;
-  const totalCampos = CAMPOS_COMPLETITUD.length + TIPOS_DOCUMENTO.length;
+  const documentosLlenos = DOCUMENTOS_REQUERIDOS.filter((d) => p.documentosSubidos?.includes(d.tipo)).length;
+  const totalCampos = CAMPOS_COMPLETITUD.length + DOCUMENTOS_REQUERIDOS.length;
   return Math.round(((llenos + documentosLlenos) / totalCampos) * 100);
 }
 
@@ -1331,7 +1334,8 @@ function AcordeonDocumentos({ personaId, documentosSubidos, docArchivos, onCambi
     <div>
       {CATEGORIAS_DOCUMENTO.map((categoria) => {
         const items = TIPOS_DOCUMENTO.filter((d) => d.categoria === categoria);
-        const cargados = items.filter((d) => documentosSubidos.includes(d.tipo) || docArchivos[d.tipo]).length;
+        const requeridos = items.filter((d) => !d.opcional);
+        const cargados = requeridos.filter((d) => documentosSubidos.includes(d.tipo) || docArchivos[d.tipo]).length;
         const abierta = !!abiertas[categoria];
 
         return (
@@ -1342,8 +1346,8 @@ function AcordeonDocumentos({ personaId, documentosSubidos, docArchivos, onCambi
             >
               <strong style={{ fontSize: 13.5 }}>{categoria}</strong>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className={`status-pill ${cargados === items.length ? 'ok' : 'pending'}`}>
-                  {cargados}/{items.length} cargados
+                <span className={`status-pill ${cargados === requeridos.length ? 'ok' : 'pending'}`}>
+                  {cargados}/{requeridos.length} cargados
                 </span>
                 <span style={{ color: 'var(--text-3)' }}>{abierta ? '⌄' : '›'}</span>
               </div>
