@@ -56,7 +56,7 @@ export default function PersonalBaja() {
   const [motivo, setMotivo] = useState('');
   const [alcance, setAlcance] = useState('motoristas');
   const [buscando, setBuscando] = useState(false);
-  const [generandoPDF, setGenerandoPDF] = useState(false);
+  const [generandoPDF, setGenerandoPDF] = useState(null);
   const [datos, setDatos] = useState(null);
   const [pagina, setPagina] = useState(1);
   const esMovil = useEsMovil();
@@ -94,19 +94,21 @@ export default function PersonalBaja() {
   }
 
   // ver = true abre el PDF en otra pestaña; si no, lo descarga.
-  async function pdf(ver) {
+  // historial = true pide el historial de turnos en vez del listado.
+  async function pdf(ver, historial = false) {
     // La pestaña se abre antes de pedir el PDF: si se abre después, el navegador la bloquea.
     const pestana = ver ? window.open('', '_blank') : null;
-    setGenerandoPDF(true);
+    setGenerandoPDF(historial ? 'historial' : 'lista');
     try {
-      const res = await api.get('/informes/personal-baja/pdf', { params: params(), responseType: 'blob' });
+      const ruta = historial ? '/informes/personal-baja/historial-pdf' : '/informes/personal-baja/pdf';
+      const res = await api.get(ruta, { params: params(), responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
       if (pestana) {
         pestana.location.href = url;
       } else {
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'personal-de-baja.pdf';
+        a.download = historial ? 'historial-personal-de-baja.pdf' : 'personal-de-baja.pdf';
         a.click();
         setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       }
@@ -114,7 +116,7 @@ export default function PersonalBaja() {
       if (pestana) pestana.close();
       mostrarToast(err?.response?.data?.error || 'No se pudo generar el PDF.', 'error');
     } finally {
-      setGenerandoPDF(false);
+      setGenerandoPDF(null);
     }
   }
 
@@ -178,12 +180,26 @@ export default function PersonalBaja() {
           <button className="btn btn-submodal" onClick={consultar} disabled={buscando}>
             {buscando ? 'Consultando...' : 'Consultar'}
           </button>
-          <button className="btn btn-ghost" onClick={() => pdf(true)} disabled={generandoPDF}>
-            {generandoPDF ? 'Generando...' : 'Ver PDF'}
+          <button className="btn btn-ghost" onClick={() => pdf(true)} disabled={!!generandoPDF}>
+            {generandoPDF === 'lista' ? 'Generando...' : 'Ver PDF'}
           </button>
-          <button className="btn btn-primary" onClick={() => pdf(false)} disabled={generandoPDF}>
+          <button className="btn btn-primary" onClick={() => pdf(false)} disabled={!!generandoPDF}>
             Descargar PDF
           </button>
+        </div>
+        <div style={{ borderTop: '1px solid var(--line)', marginTop: 14, paddingTop: 12 }}>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>Historial de turnos</div>
+          <p style={{ fontSize: 12.5, color: 'var(--text-2)', margin: '2px 0 10px' }}>
+            De todas las personas del filtro: fecha de inicio, plaza fija o tiempo parcial, total de turnos y cada fecha que trabajó.
+          </p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn btn-ghost" onClick={() => pdf(true, true)} disabled={!!generandoPDF}>
+              {generandoPDF === 'historial' ? 'Generando...' : 'Ver historial'}
+            </button>
+            <button className="btn btn-primary" onClick={() => pdf(false, true)} disabled={!!generandoPDF}>
+              Descargar historial
+            </button>
+          </div>
         </div>
       </div>
 
